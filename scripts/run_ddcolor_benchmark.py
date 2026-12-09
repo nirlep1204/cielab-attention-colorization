@@ -24,10 +24,7 @@ def main():
     args = parser.parse_args()
 
     device = get_device()
-    print("=" * 60)
-    print(" EXTERNAL MODEL BENCHMARK AUDIT: DDColor (ICCV 2023)")
-    print("=" * 60)
-
+    print("\n[External Benchmark Audit: DDColor (ICCV 2023)]")
     for k, v in DDCOLOR_METADATA.items():
         if isinstance(v, list):
             print(f"  {k}:")
@@ -36,9 +33,7 @@ def main():
         else:
             print(f"  {k}: {v}")
 
-    print("\n" + "=" * 60)
-    print(" DIFFUSION MODEL EXPLORATORY STATUS AUDIT")
-    print("=" * 60)
+    print("\n[Exploratory Diffusion Model Scope]")
     for k, v in DIFFUSION_EXPLORATORY_METADATA.items():
         print(f"  {k}: {v}")
 
@@ -62,9 +57,7 @@ def main():
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(benchmark_record, f, indent=2)
 
-    print("\n" + "=" * 60)
-    print(f"Benchmark protocol audited and saved to: {out_p.resolve()}")
-    print("=" * 60)
+    print(f"\nBenchmark protocol audited and saved to: {out_p.resolve()}")
 
 
 if __name__ == "__main__":

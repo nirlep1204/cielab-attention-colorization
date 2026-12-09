@@ -67,12 +67,10 @@ def main():
     print(f"\n[Experiment] Initializing '{cfg.exp_id}' ({cfg.name}) on device {device}")
     print(f"[Hardware] {memory_summary()}")
 
-    # Setup directories
     exp_out_dir = Path(args.output_dir) / cfg.exp_id
     assert_not_v1_path(exp_out_dir)
     exp_out_dir.mkdir(parents=True, exist_ok=True)
 
-    # Enforce research manifest usage
     if args.dry_run and not args.train_manifest and not Path("configs/splits/v2_train_split.txt").exists():
         print(f"[Smoke Test] Running dry-run smoke test on verification samples: {args.data_dir}")
         image_paths = list_jpg_paths(args.data_dir)
@@ -99,7 +97,6 @@ def main():
     val_loader = DataLoader(val_dataset, batch_size=bs, shuffle=False)
     print(f"[Data] Training set: {len(train_dataset)} images | Validation set: {len(val_dataset)} images")
 
-    # Build Generator
     if "v2" in cfg.architecture.lower() or cfg.use_attention or cfg.unfreeze_from != "none":
         print(f"[Model] Building V2 Generator (unfreeze={cfg.unfreeze_from}, attention={cfg.use_attention}, upsample={cfg.upsample_mode})")
         generator = build_v2_generator(
@@ -112,7 +109,6 @@ def main():
         print("[Model] Building V1 Architecture Generator (ResNet50 frozen encoder + U-Net decoder)")
         generator = build_v1_generator(pretrained=True)
 
-    # Build Discriminator
     discriminator = None
     if cfg.discriminator_type == "SpectralPatchGAN_NoBN":
         print("[Model] Building Spectral Normalization PatchGAN Discriminator (No BatchNorm)")
@@ -121,13 +117,11 @@ def main():
         print("[Model] Building Standard PatchGAN Discriminator with BatchNorm")
         discriminator = build_v1_discriminator()
 
-    # Build Losses
     criterion_chrom = build_chrominance_loss(loss_type=cfg.loss_chrom, chroma_alpha=cfg.chroma_alpha)
     perceptual_fn = build_perceptual_loss(perceptual_type=cfg.perceptual_type, pretrained=True)
     adversarial_loss = build_adversarial_loss(loss_type=cfg.adversarial_loss_type) if cfg.adversarial_loss_type else None
     colorfulness_fn = ColorfulnessLoss() if cfg.lambda_colorfulness > 0.0 else None
 
-    # Build Optimizers & Schedulers
     exp_dict = {
         "lr_g": args.lr_g or cfg.lr_g,
         "lr_d": cfg.lr_d,
@@ -145,7 +139,6 @@ def main():
     }
     opt_g, opt_d, sched_g, sched_d = build_optimizers_and_schedulers(generator, discriminator, exp_dict)
 
-    # Full training loop trainer
     trainer = ColorizationTrainer(
         generator=generator,
         discriminator=discriminator,
@@ -162,17 +155,13 @@ def main():
         colorfulness_fn=colorfulness_fn,
     )
 
-    # Handle resume
     if args.resume_ckpt and Path(args.resume_ckpt).exists():
         print(f"[Resume] Loading full checkpoint state from {args.resume_ckpt}")
         trainer.load_state(args.resume_ckpt, restore_rng=True, expected_exp_id=cfg.exp_id)
         print(f"[Resume] Resumed from epoch {trainer.start_epoch - 1}. Next epoch: {trainer.start_epoch}")
 
-    # Dry-run smoke test mode
     if args.dry_run:
-        print("\n" + "=" * 50)
-        print(" EXECUTING DRY-RUN SMOKE TEST (1 BATCH)")
-        print("=" * 50)
+        print("\n[Smoke Test: 1 Batch]")
         generator.to(device)
         if discriminator:
             discriminator.to(device)
@@ -203,13 +192,10 @@ def main():
         for k, v in step_res.items():
             print(f"    {k:20s}: {v:.4f}")
 
-        # Test checkpoint saving
         smoke_ckpt_path = exp_out_dir / "smoke_test_ckpt.pth"
         trainer.save_state(1, smoke_ckpt_path)
         print(f"  Saved test checkpoint to: {smoke_ckpt_path}")
-
-        print("=" * 50)
-        print(" [PASSED] Dry-run smoke test verified successfully!")
+        print("[PASSED] Dry-run smoke test.")
         return
 
     epochs_to_run = args.epochs or cfg.epochs
@@ -220,7 +206,6 @@ def main():
         if sched_d:
             sched_d.step()
 
-        # Validation
         generator.eval()
         val_metrics = evaluate_model_comprehensive(
             predict_ab_fn=lambda L: generator(L),
@@ -250,16 +235,14 @@ def main():
             f"Val MAE: {val_metrics['chrominance_mae']:.4f}"
         )
 
-        # Correct checkpoint ordering: evaluate -> update best metric & epoch -> save latest.pth -> save best_generator.pth
+        # Update best state before saving latest.pth so resume keeps consistent metadata.
         is_improved = val_metrics["chrominance_mae"] < trainer.best_metric
         if is_improved:
             trainer.best_metric = val_metrics["chrominance_mae"]
             trainer.best_epoch = epoch
 
-        # Save latest checkpoint with up-to-date best_metric and best_epoch
         trainer.save_state(epoch, exp_out_dir / "latest.pth", val_metrics=val_metrics)
 
-        # Save best checkpoint if this epoch improved
         if is_improved:
             trainer.save_state(epoch, exp_out_dir / "best_generator.pth", is_best=True, val_metrics=val_metrics)
 

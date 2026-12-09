@@ -84,15 +84,12 @@ def main():
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
-    print("\n" + "=" * 50)
-    print(f" EVALUATION REPORT: {args.model_label}")
-    print("=" * 50)
+    print(f"\n[Evaluation Report: {args.model_label}]")
     for k, v in results.items():
         if isinstance(v, float):
             print(f"  {k:25s}: {v:.4f}")
         else:
             print(f"  {k:25s}: {v}")
-    print("=" * 50)
     print(f"Results saved to: {out_p.resolve()}")
 
 

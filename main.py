@@ -89,15 +89,12 @@ def mode_eval_v1(args, device):
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
-    print("\n" + "=" * 55)
-    print(f" EVALUATION REPORT: {args.model_label}")
-    print("=" * 55)
+    print(f"\n[Evaluation Report: {args.model_label}]")
     for k, v in results.items():
         if isinstance(v, float):
             print(f"  {k:26s}: {v:.4f}")
         else:
             print(f"  {k:26s}: {v}")
-    print("=" * 55)
     print(f"Saved: {out_p.resolve()}\n")
 
 
@@ -137,7 +134,7 @@ def mode_diag_v1(args, device):
         if not p_d.exists():
             raise FileNotFoundError(f"Requested discriminator checkpoint not found: {ckpt_d}")
         print(f"[Diagnostic] Loading discriminator checkpoint from {ckpt_d}")
-        # Strictly isolate discriminator: generator=None ensures no accidental overwrite of generator
+        # Keep generator=None so D checkpoint never overwrites generator weights.
         meta_d = load_checkpoint(ckpt_d, generator=None, discriminator=discriminator, device=device)
         d_keys = {"discriminator_state_dict", "model_D_state_dict"}
         if not any(k in meta_d for k in d_keys) and not any("discriminator" in k for k in meta_d.keys()):
@@ -167,12 +164,9 @@ def mode_diag_v1(args, device):
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
-    print("\n" + "=" * 55)
-    print(" V1 DISCRIMINATOR DIAGNOSTIC RESULTS")
-    print("=" * 55)
+    print("\n[V1 Discriminator Diagnostic Results]")
     for k, v in results.items():
         print(f"  {k:26s}: {v}")
-    print("=" * 55)
     print(f"Saved: {out_p.resolve()}\n")
 
 
@@ -186,7 +180,6 @@ def mode_train(args, device):
     assert_not_v1_path(exp_out_dir)
     exp_out_dir.mkdir(parents=True, exist_ok=True)
 
-    # 1. Enforce research manifest usage
     if args.dry_run and not args.train_manifest and not Path("configs/splits/v2_train_split.txt").exists():
         print(f"[Smoke Test] Running dry-run smoke test on verification samples: {args.data_dir}")
         image_paths = list_jpg_paths(args.data_dir)
@@ -325,16 +318,14 @@ def mode_train(args, device):
 
         print(f"Epoch [{epoch:02d}/{epochs_to_run:02d}] Loss_G: {train_m['loss_g']:.4f} | Val PSNR: {val_m['psnr_rgb']:.2f} dB | Val MAE: {val_m['chrominance_mae']:.4f}")
 
-        # Correct checkpoint ordering: evaluate -> update best metric & epoch -> save latest.pth -> save best_generator.pth
+        # Update best state before saving latest.pth so resume keeps consistent metadata.
         is_improved = val_m["chrominance_mae"] < trainer.best_metric
         if is_improved:
             trainer.best_metric = val_m["chrominance_mae"]
             trainer.best_epoch = epoch
 
-        # Save latest full checkpoint with up-to-date best_metric and best_epoch
         trainer.save_state(epoch, exp_out_dir / "latest.pth", val_metrics=val_m)
 
-        # Save best checkpoint if this epoch improved
         if is_improved:
             trainer.save_state(epoch, exp_out_dir / "best_generator.pth", is_best=True, val_metrics=val_m)
 
@@ -490,17 +481,13 @@ def mode_eval(args, device):
 
 
 def mode_benchmark_ddcolor(args):
-    print("\n" + "=" * 60)
-    print(" SOTA EXTERNAL BENCHMARK: DDColor (ICCV 2023)")
-    print("=" * 60)
+    print("\n[Benchmark Audit: DDColor (ICCV 2023)]")
     for k, v in DDCOLOR_METADATA.items():
         print(f"  {k}: {v}")
-    print("\n" + "=" * 60)
-    print(" EXPLORATORY DIFFUSION MODEL AUDIT")
-    print("=" * 60)
+    print("\n[Exploratory Diffusion Scope]")
     for k, v in DIFFUSION_EXPLORATORY_METADATA.items():
         print(f"  {k}: {v}")
-    print("=" * 60 + "\n")
+    print()
 
 
 def main():

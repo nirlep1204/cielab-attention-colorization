@@ -35,17 +35,14 @@ def colorize_single_image(
     orig_w, orig_h = orig_img.size
     orig_np = np.asarray(orig_img).astype(np.float32) / 255.0
 
-    # Convert to CIELAB
     lab_orig = rgb2lab(orig_np).astype(np.float32)
     L_orig = lab_orig[:, :, 0]  # [0, 100]
 
-    # Preprocess L for model input (resize to model resolution)
     L_norm = (L_orig / 50.0) - 1.0  # [-1, 1]
     L_tensor = torch.from_numpy(L_norm).unsqueeze(0).unsqueeze(0).float()
     L_resized = F.interpolate(L_tensor, size=(image_size, image_size), mode="bilinear", align_corners=False)
     L_resized = L_resized.to(device)
 
-    # Inference
     if device.type == "cuda":
         torch.cuda.synchronize()
     t0 = time.perf_counter()
@@ -55,11 +52,10 @@ def colorize_single_image(
         torch.cuda.synchronize()
     infer_sec = time.perf_counter() - t0
 
-    # Upsample predicted ab back to original image dimensions
+    # Upsample predicted ab to match original resolution while preserving full-res L.
     pred_ab_orig = F.interpolate(pred_ab_resized, size=(orig_h, orig_w), mode="bilinear", align_corners=False)
     pred_ab_np = pred_ab_orig.squeeze(0).permute(1, 2, 0).cpu().numpy()
 
-    # Reconstruct RGB at original resolution
     recon_rgb = lab_to_rgb_numpy(L_norm, pred_ab_np)
     gray_input = L_orig / 100.0
 
@@ -80,7 +76,6 @@ def main():
     device = get_device()
     print(f"[Inference] Initializing on device: {device}")
 
-    # Build model
     if args.model_type == "v2":
         generator = build_v2_generator(
             unfreeze_from="layer3",
@@ -96,7 +91,6 @@ def main():
     generator.to(device)
     generator.eval()
 
-    # Find images
     in_path = Path(args.input)
     if in_path.is_file():
         image_paths = [in_path]

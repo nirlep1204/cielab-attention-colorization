@@ -7,7 +7,6 @@ import unittest
 import unittest.mock
 from pathlib import Path
 
-# Add project root to path
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
@@ -99,7 +98,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         L_batch = torch.randn(2, 1, 128, 128)
         ab_batch = torch.randn(2, 2, 128, 128)
 
-        # V1
         gen_v1 = build_v1_generator(pretrained=False)
         out_v1 = gen_v1(L_batch)
         self.assertEqual(out_v1.shape, (2, 2, 128, 128))
@@ -108,7 +106,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         d_out_v1 = disc_v1(L_batch, ab_batch)
         self.assertEqual(d_out_v1.shape[1], 1)
 
-        # V2
         att_gate = AttentionGate(gate_channels=64, skip_channels=32, inter_channels=16)
         att_out = att_gate(torch.randn(2, 64, 16, 16), torch.randn(2, 32, 16, 16))
         self.assertEqual(att_out.shape, (2, 32, 16, 16))
@@ -253,7 +250,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         dataset = ColorizationDataset(self.sample_images, training=False, image_size=128)
         loader = DataLoader(dataset, batch_size=2, shuffle=False)
 
-        # Test Grayscale baseline evaluation
         res = evaluate_model_comprehensive(
             predict_ab_fn=lambda L: torch.zeros(L.size(0), 2, L.size(2), L.size(3)),
             dataloader=loader,
@@ -320,7 +316,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         with open(leakage_test_txt, "w") as f:
             f.write(f"{self.sample_images[0]}\n")  # Overlaps with train!
 
-        # 1. Test load_manifest_paths on .txt
         train_paths = load_manifest_paths(train_txt)
         val_paths = load_manifest_paths(val_txt)
         test_paths = load_manifest_paths(test_txt)
@@ -330,20 +325,16 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(len(test_paths), 1)
         self.assertEqual(train_paths[0], self.sample_images[0])
 
-        # 2. Test disjointness guard passes with valid test split
         assert_no_test_leakage(train_paths, val_paths, test_paths)
 
-        # 3. Test disjointness guard raises ValueError on contaminated test split
         contaminated_test_paths = load_manifest_paths(leakage_test_txt)
         with self.assertRaises(ValueError):
             assert_no_test_leakage(train_paths, val_paths, contaminated_test_paths)
 
-        # 4. Verify training dataset consumed exact manifest paths
         train_ds = ColorizationDataset(train_paths, training=True, image_size=128)
         self.assertEqual(len(train_ds), 2)
         self.assertEqual(train_ds.image_paths, train_paths)
 
-        # 5. Verify test set is NEVER part of train_ds
         for tp in test_paths:
             self.assertNotIn(tp, train_ds.image_paths)
 
@@ -368,7 +359,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             "exp_id": "unit_test_resumption",
         }
 
-        # Trainer 1: Initialize and train 1 epoch
         gen_1 = build_v1_generator(pretrained=False)
         disc_1 = build_v1_discriminator()
         opt_g_1, opt_d_1, sched_g_1, sched_d_1 = build_optimizers_and_schedulers(gen_1, disc_1, cfg_dict)
@@ -395,11 +385,9 @@ class TestImageColorizationSuite(unittest.TestCase):
         trainer_1.best_metric = 0.035
         trainer_1.best_epoch = 1
 
-        # Save checkpoint from trainer 1
         trainer_1.save_state(epoch=1, path=ckpt_path)
         self.assertTrue(ckpt_path.exists())
 
-        # Trainer 2: Fresh instance with randomly initialized weights
         gen_2 = build_v1_generator(pretrained=False)
         disc_2 = build_v1_discriminator()
         opt_g_2, opt_d_2, sched_g_2, sched_d_2 = build_optimizers_and_schedulers(gen_2, disc_2, cfg_dict)
@@ -419,43 +407,35 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # Confirm fresh trainer weights do NOT match trained trainer_1
         p1 = next(trainer_1.generator.parameters())
         p2 = next(trainer_2.generator.parameters())
         self.assertFalse(torch.allclose(p1, p2))
 
-        # Restore Trainer 2 from Trainer 1 checkpoint
         meta = trainer_2.load_state(ckpt_path, restore_rng=True)
 
-        # Verify exact full restoration
         self.assertEqual(trainer_2.start_epoch, 2)
         self.assertEqual(trainer_2.best_metric, 0.035)
         self.assertEqual(trainer_2.best_epoch, 1)
         self.assertEqual(len(trainer_2.history), 1)
         self.assertEqual(trainer_2.history[0]["epoch"], 1)
 
-        # Verify weights match exactly
         for (n1, param1), (n2, param2) in zip(trainer_1.generator.named_parameters(), trainer_2.generator.named_parameters()):
             self.assertTrue(torch.allclose(param1, param2), f"Generator weight mismatch at {n1}")
 
         for (n1, param1), (n2, param2) in zip(trainer_1.discriminator.named_parameters(), trainer_2.discriminator.named_parameters()):
             self.assertTrue(torch.allclose(param1, param2), f"Discriminator weight mismatch at {n1}")
 
-        # Verify scheduler state matches
         self.assertEqual(sched_g_2.state_dict()["last_epoch"], sched_g_1.state_dict()["last_epoch"])
         self.assertEqual(sched_d_2.state_dict()["last_epoch"], sched_d_1.state_dict()["last_epoch"])
 
-        # Run Epoch 2 on restored trainer to verify continuous execution
         metrics_ep2 = trainer_2.train_epoch(loader, epoch=2)
         self.assertIn("loss_g", metrics_ep2)
         self.assertGreater(metrics_ep2["loss_g"], 0.0)
 
-        # Cleanup test file
         if ckpt_path.exists():
             ckpt_path.unlink()
 
     def test_12_discriminator_diagnostic_edge_cases(self):
-        # 1. Distribution statistics function (median, quantiles, robust non-finite filtering)
         empty_stats = compute_score_statistics(np.array([]))
         self.assertEqual(empty_stats["count"], 0)
         self.assertEqual(empty_stats["mean"], 0.0)
@@ -467,33 +447,27 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(nan_stats["q25"], 3.0)
         self.assertEqual(nan_stats["q75"], 5.0)
 
-        # 2. Identical continuous score distributions -> overlap = 1.0
         scores = np.linspace(-3.0, 3.0, 100)
         overlap_identical = compute_distribution_overlap(scores, scores.copy())
         self.assertAlmostEqual(overlap_identical, 1.0, places=4)
 
-        # 3. Constant identical scores -> overlap = 1.0
         c_real = np.full(50, 0.5)
         c_fake = np.full(50, 0.5)
         self.assertEqual(compute_distribution_overlap(c_real, c_fake), 1.0)
 
-        # 4. Constant distinguishable scores -> overlap = 0.0
         c_real_dist = np.full(50, 1.0)
         c_fake_dist = np.full(50, -1.0)
         self.assertEqual(compute_distribution_overlap(c_real_dist, c_fake_dist), 0.0)
 
-        # 5. Empty distributions -> overlap = 0.0 without crashing
         self.assertEqual(compute_distribution_overlap(np.array([]), np.array([])), 0.0)
         self.assertEqual(compute_distribution_overlap(np.array([1.0, 2.0]), np.array([])), 0.0)
 
-        # 6. Non-finite values (NaN / Inf) -> handled safely, finite output in [0, 1]
         nan_scores_1 = np.array([np.nan, 0.1, 0.5, np.inf, 0.9])
         nan_scores_2 = np.array([-np.inf, 0.1, 0.5, np.nan, 0.9])
         overlap_nan = compute_distribution_overlap(nan_scores_1, nan_scores_2)
         self.assertFalse(np.isnan(overlap_nan))
         self.assertTrue(0.0 <= overlap_nan <= 1.0)
 
-        # 7. Checkpoint isolation: generator checkpoint must NEVER overwrite discriminator and vice versa
         ckpt_dir = Path(PROJECT_ROOT) / "checkpoints" / "exp_unit_test"
         ckpt_dir.mkdir(parents=True, exist_ok=True)
         ckpt_g_path = ckpt_dir / "gen_only.pth"
@@ -510,21 +484,16 @@ class TestImageColorizationSuite(unittest.TestCase):
         disc_initial_weight = next(disc_target.parameters()).clone()
         gen_initial_weight = next(gen_target.parameters()).clone()
 
-        # Loading gen checkpoint into both: discriminator should remain untouched
         load_checkpoint(ckpt_g_path, generator=gen_target, discriminator=disc_target)
         self.assertTrue(torch.allclose(next(disc_target.parameters()), disc_initial_weight), "Discriminator weights modified by generator-only checkpoint!")
 
-        # Now test discriminator checkpoint loading with generator=None: generator must remain untouched
         gen_weight_before_d = next(gen_target.parameters()).clone()
         load_checkpoint(ckpt_d_path, generator=None, discriminator=disc_target)
         self.assertTrue(torch.allclose(next(gen_target.parameters()), gen_weight_before_d), "Generator weights modified by discriminator checkpoint!")
 
-        # Also test loading discriminator checkpoint while passing generator=gen_target:
-        # Since ckpt_d has NO generator weights, generator weights must STILL remain untouched!
         load_checkpoint(ckpt_d_path, generator=gen_target, discriminator=disc_target)
         self.assertTrue(torch.allclose(next(gen_target.parameters()), gen_weight_before_d), "Generator weights corrupted by discriminator checkpoint without generator keys!")
 
-        # 8. Diagnostic execution reporting quantiles, medians, provenance, and no unproven causal claims
         loader = DataLoader(ColorizationDataset(self.sample_images[:2], training=False, image_size=64), batch_size=2)
         provenance_test = {"generator_ckpt": "test_gen.pth", "discriminator_ckpt": "test_disc.pth"}
         diag_res = run_discriminator_diagnostics(
@@ -539,7 +508,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(diag_res["provenance"], provenance_test)
         self.assertNotIn("due to BatchNorm train/eval mismatch in V1.", diag_res["interpretation"])
 
-        # Cleanup test files
         if ckpt_g_path.exists():
             ckpt_g_path.unlink()
         if ckpt_d_path.exists():
@@ -568,7 +536,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # Epoch 1: Validation score 0.080 improves initial inf
         val_score_ep1 = 0.080
         is_improved_1 = val_score_ep1 < trainer.best_metric
         self.assertTrue(is_improved_1)
@@ -577,7 +544,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         trainer.save_state(1, latest_path, val_metrics={"chrominance_mae": val_score_ep1})
         trainer.save_state(1, best_path, is_best=True, val_metrics={"chrominance_mae": val_score_ep1})
 
-        # Reload latest.pth into a fresh trainer and assert best_metric and best_epoch match
         gen_reload = build_v1_generator(pretrained=False)
         opt_g_r, _, sched_g_r, _ = build_optimizers_and_schedulers(gen_reload, None, {"lr_g": 1e-4, "epochs": 5})
         trainer_reload = ColorizationTrainer(
@@ -598,22 +564,18 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(trainer_reload.best_metric, 0.080)
         self.assertEqual(trainer_reload.best_epoch, 1)
 
-        # Epoch 2: Improved validation score 0.045
         val_score_ep2 = 0.045
         is_improved_2 = val_score_ep2 < trainer.best_metric
         self.assertTrue(is_improved_2)
-        # Update before save
         trainer.best_metric = val_score_ep2
         trainer.best_epoch = 2
         trainer.save_state(2, latest_path, val_metrics={"chrominance_mae": val_score_ep2})
         trainer.save_state(2, best_path, is_best=True, val_metrics={"chrominance_mae": val_score_ep2})
 
-        # Reload latest.pth again and verify updated best_metric is 0.045 and best_epoch is 2
         trainer_reload.load_state(latest_path)
         self.assertEqual(trainer_reload.best_metric, 0.045)
         self.assertEqual(trainer_reload.best_epoch, 2)
 
-        # Cleanup
         if latest_path.exists():
             latest_path.unlink()
         if best_path.exists():
@@ -626,21 +588,18 @@ class TestImageColorizationSuite(unittest.TestCase):
         empty_file = tmp_dir / "empty.txt"
         empty_file.touch()
 
-        # 1. Missing manifests without defaults must raise ValueError
         with self.assertRaises(ValueError):
             resolve_research_manifests(
                 train_manifest_arg="non_existent_train.txt",
                 val_manifest_arg="non_existent_val.txt",
             )
 
-        # 2. Empty manifest must raise ValueError
         with self.assertRaises(ValueError):
             resolve_research_manifests(
                 train_manifest_arg=str(empty_file),
                 val_manifest_arg=str(empty_file),
             )
 
-        # 3. Train and Val overlapping must raise ValueError
         overlap_train = tmp_dir / "overlap_train.txt"
         overlap_val = tmp_dir / "overlap_val.txt"
         with open(overlap_train, "w") as f:
@@ -654,7 +613,6 @@ class TestImageColorizationSuite(unittest.TestCase):
                 val_manifest_arg=str(overlap_val),
             )
 
-        # 4. Valid disjoint manifests succeed and return exact lists
         clean_val = tmp_dir / "clean_val.txt"
         clean_test = tmp_dir / "clean_test.txt"
         with open(clean_val, "w") as f:
@@ -671,7 +629,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(len(va), 1)
         self.assertEqual(len(te), 1)
 
-        # Cleanup tmp manifests
         for f in tmp_dir.glob("*"):
             try:
                 f.unlink()
@@ -709,11 +666,9 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # Attempting to resume exp_B checkpoint into exp_E must raise ValueError
         with self.assertRaises(ValueError):
             trainer_e.load_state(exp_b_ckpt, expected_exp_id="exp_E_v2_full")
 
-        # Loading with matching expected_exp_id succeeds
         meta = trainer_e.load_state(exp_b_ckpt, expected_exp_id="exp_B_l1_only")
         self.assertEqual(meta["exp_id"], "exp_B_l1_only")
 
@@ -726,7 +681,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         ckpt_dir.mkdir(parents=True, exist_ok=True)
         test_ckpt = ckpt_dir / "cli_regression_test.pth"
 
-        # 1. Simulate scripts/train_experiment.py config construction
         cfg = EXPERIMENT_REGISTRY["exp_B_l1_only"]
         exp_dict = {
             "lr_g": cfg.lr_g,
@@ -741,10 +695,8 @@ class TestImageColorizationSuite(unittest.TestCase):
             "exp_id": cfg.exp_id,
         }
 
-        # Verify exp_id is explicitly set in configuration
         self.assertEqual(exp_dict["exp_id"], "exp_B_l1_only")
 
-        # 2. Build generator and optimizers using this config
         gen = build_v1_generator(pretrained=False)
         opt_g, opt_d, sched_g, sched_d = build_optimizers_and_schedulers(gen, None, exp_dict)
 
@@ -763,19 +715,15 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # Confirm trainer received the exact experiment ID
         self.assertEqual(trainer.exp_id, "exp_B_l1_only")
 
-        # 3. Save checkpoint
         trainer.save_state(1, test_ckpt, val_metrics={"chrominance_mae": 0.048})
         self.assertTrue(test_ckpt.exists())
 
-        # Inspect raw checkpoint metadata on disk
         raw_meta = load_checkpoint(test_ckpt, device=self.device)
         self.assertEqual(raw_meta.get("exp_id"), "exp_B_l1_only")
         self.assertNotEqual(raw_meta.get("exp_id"), "colorization_exp")
 
-        # 4. Resume using standalone CLI's resume logic
         resume_trainer = ColorizationTrainer(
             generator=build_v1_generator(pretrained=False),
             discriminator=None,
@@ -791,16 +739,13 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # Must succeed when expected_exp_id matches cfg.exp_id
         resumed_meta = resume_trainer.load_state(test_ckpt, restore_rng=True, expected_exp_id=cfg.exp_id)
         self.assertEqual(resumed_meta["exp_id"], "exp_B_l1_only")
         self.assertEqual(resume_trainer.start_epoch, 2)
 
-        # Must strictly fail when resuming into a mismatched experiment
         with self.assertRaises(ValueError):
             resume_trainer.load_state(test_ckpt, restore_rng=True, expected_exp_id="exp_E_v2_full")
 
-        # Cleanup
         if test_ckpt.exists():
             test_ckpt.unlink()
         try:
@@ -810,7 +755,6 @@ class TestImageColorizationSuite(unittest.TestCase):
 
     def test_17_val2017_historical_isolation_and_split_integrity(self):
         """Verify strict isolation of COCO val2017 from V2 splits and count enforcement."""
-        # 1. Rejection of incomplete dataset when full COCO (118,287 images) is expected
         with self.assertRaises(ValueError) as ctx:
             create_disjoint_splits(self.sample_images, expected_total=118287)
         self.assertIn("Dataset integrity error", str(ctx.exception))
@@ -822,7 +766,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             )
         self.assertIn("Dataset integrity error", str(ctx2.exception))
 
-        # 2. Strict partition of synthetic train2017 paths (100 images) with val=10, test=10
         synthetic_train = [f"data/coco/train2017/{i:012d}.jpg" for i in range(100)]
         synthetic_val2017 = [f"data/coco/val2017/val_{i:06d}.jpg" for i in range(20)]
 
@@ -837,16 +780,13 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(len(v2_splits["val"]), 10)
         self.assertEqual(len(v2_splits["test"]), 10)
 
-        # 3. Clean isolation check must pass with 0 overlap
         assert_val2017_isolation(v2_splits, synthetic_val2017)
 
-        # Explicit set disjointness verification
         val2017_set = set(synthetic_val2017)
         self.assertEqual(len(set(v2_splits["train"]) & val2017_set), 0)
         self.assertEqual(len(set(v2_splits["val"]) & val2017_set), 0)
         self.assertEqual(len(set(v2_splits["test"]) & val2017_set), 0)
 
-        # 4. Accidental contamination with exact path must be caught and raise ValueError
         contaminated_splits = {
             "train": v2_splits["train"] + [synthetic_val2017[0]],
             "val": v2_splits["val"],
@@ -856,7 +796,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             assert_val2017_isolation(contaminated_splits, synthetic_val2017)
         self.assertIn("CRITICAL SPLIT CONTAMINATION", str(ctx_contam.exception))
 
-        # 5. Filename-only overlap across different directory prefixes must also be caught
         diff_prefix_val_img = f"custom_mount/different_dir/{Path(synthetic_val2017[5]).name}"
         contaminated_by_filename = {
             "train": v2_splits["train"],
@@ -867,7 +806,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             assert_val2017_isolation(contaminated_by_filename, synthetic_val2017)
         self.assertIn("CRITICAL SPLIT CONTAMINATION", str(ctx_fn.exception))
 
-        # 6. Verify existing sample fixtures remain intact and valid for dry-runs
         fixtures_dir = Path(PROJECT_ROOT) / "checkpoints" / "exp_E_v2_full" / "manifests"
         tr_fix = load_manifest_paths(fixtures_dir / "train_manifest.json")
         va_fix = load_manifest_paths(fixtures_dir / "val_manifest.json")
@@ -878,7 +816,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         for p in tr_fix + va_fix:
             self.assertTrue(Path(p).name.endswith(".jpg"))
 
-        # 7. Non-existent directories must raise FileNotFoundError
         with self.assertRaises(FileNotFoundError) as ctx_missing_val:
             create_v2_coco_research_splits(
                 train2017_dir=str(self.samples_dir),
@@ -900,7 +837,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         ckpt_dir.mkdir(parents=True, exist_ok=True)
         test_ckpt_path = ckpt_dir / "lifecycle_full_test.pth"
 
-        # 1. Setup trainer with full components
         gen = build_v1_generator(pretrained=False)
         disc = build_v1_discriminator()
         opt_g = torch.optim.Adam(gen.parameters(), lr=2e-4)
@@ -924,7 +860,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             save_dir=str(ckpt_dir),
         )
 
-        # 2. Simulate state progression
         trainer.global_step = 320
         trainer.best_metric = 0.038
         trainer.best_epoch = 2
@@ -933,7 +868,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             {"epoch": 2, "loss_g": 0.35, "val_mae": 0.038},
         ]
 
-        # Simulate optimization step so optimizers hold internal state
         dummy_L = torch.randn(2, 1, 64, 64)
         dummy_ab = torch.randn(2, 2, 64, 64)
         pred_ab = gen(dummy_L)
@@ -948,11 +882,9 @@ class TestImageColorizationSuite(unittest.TestCase):
         opt_d.step()
         sched_d.step()
 
-        # Save state at epoch 2
         trainer.save_state(epoch=2, path=test_ckpt_path, is_best=True, val_metrics={"val_mae": 0.038})
         self.assertTrue(test_ckpt_path.exists())
 
-        # 3. Direct checkpoint inspection
         raw = load_checkpoint(test_ckpt_path, device=self.device)
         self.assertEqual(raw["epoch"], 2)
         self.assertEqual(raw["global_step"], 320)
@@ -973,7 +905,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertIn("numpy_rng_state", raw)
         self.assertIn("python_rng_state", raw)
 
-        # 4. Instantiate fresh trainer and restore
         fresh_gen = build_v1_generator(pretrained=False)
         fresh_disc = build_v1_discriminator()
         fresh_opt_g = torch.optim.Adam(fresh_gen.parameters(), lr=1e-3)
@@ -1004,13 +935,11 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertEqual(len(resumed_trainer.history), 2)
         self.assertEqual(resumed_trainer.exp_id, "exp_E_v2_full")
 
-        # Verify weights were restored to fresh models
         for p1, p2 in zip(gen.parameters(), fresh_gen.parameters()):
             self.assertTrue(torch.allclose(p1, p2))
         for p1, p2 in zip(disc.parameters(), fresh_disc.parameters()):
             self.assertTrue(torch.allclose(p1, p2))
 
-        # Verify fresh optimizer state was populated and bound to fresh model parameters
         self.assertGreater(len(fresh_opt_g.state), 0)
         self.assertGreater(len(fresh_opt_d.state), 0)
         fresh_gen_param_set = set(fresh_gen.parameters())
@@ -1020,7 +949,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         for p in fresh_opt_d.state.keys():
             self.assertIn(p, fresh_disc_param_set)
 
-        # Cleanup
         if test_ckpt_path.exists():
             test_ckpt_path.unlink()
         try:
@@ -1036,7 +964,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         tmp_train.mkdir(parents=True, exist_ok=True)
         (tmp_train / "sample_img.jpg").touch()
 
-        # 1. When verify_full_coco=False but explicitly supplied val2017_dir does not exist -> FileNotFoundError
         with self.assertRaises(FileNotFoundError) as ctx1:
             create_v2_coco_research_splits(
                 train2017_dir=str(tmp_train),
@@ -1045,7 +972,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             )
         self.assertIn("val2017 directory does not exist", str(ctx1.exception))
 
-        # 2. When verify_full_coco=True and val2017_dir is None, but default data/coco/val2017 does not exist -> FileNotFoundError
         with unittest.mock.patch("src.datasets.splits.list_jpg_paths", return_value=[f"{i:012d}.jpg" for i in range(118287)]):
             with self.assertRaises(FileNotFoundError) as ctx2:
                 create_v2_coco_research_splits(
@@ -1055,7 +981,6 @@ class TestImageColorizationSuite(unittest.TestCase):
                 )
             self.assertIn("requires a valid val2017 directory", str(ctx2.exception))
 
-        # 3. When verify_full_coco=False and val2017_dir is None -> succeeds (fixtures mode)
         splits = create_v2_coco_research_splits(
             train2017_dir=str(tmp_train),
             val2017_dir=None,
@@ -1065,14 +990,12 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertIn("val", splits)
         self.assertIn("test", splits)
 
-        # Cleanup
         (tmp_train / "sample_img.jpg").unlink()
         tmp_train.rmdir()
         tmp_dir.rmdir()
 
     def test_20_sota_techniques_colorfulness_pixelshuffle_nogan(self):
         """Verify ColorfulnessLoss, PixelShuffle+ICNR decoder, NoGAN warmup, and controlled ablation weights."""
-        # 1. Differentiable ColorfulnessLoss gives higher reward (more negative loss) to colorful vs gray inputs
         col_fn = ColorfulnessLoss()
         gray_rgb = torch.full((2, 3, 64, 64), 0.5, requires_grad=True)
         vivid_rgb = torch.zeros(2, 3, 64, 64)
@@ -1086,7 +1009,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         loss_vivid.backward()
         self.assertIsNotNone(vivid_rgb.grad)
 
-        # 2. PixelShuffle + ICNR V2 generator forward shape & gradient flow
         gen_ps = build_v2_generator(
             unfreeze_from="layer3",
             use_attention=True,
@@ -1109,7 +1031,6 @@ class TestImageColorizationSuite(unittest.TestCase):
             "use_amp": False,
         }
 
-        # 3. During NoGAN warmup (epoch 1 <= 2), GAN loss and discriminator updates must be paused
         m_warmup = train_step(
             L=L,
             ab=ab,
@@ -1134,7 +1055,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertNotEqual(m_warmup["loss_colorfulness"], 0.0)
         self.assertGreater(m_warmup["g_grad_norm"], 0.0)
 
-        # 4. After NoGAN warmup (epoch 3 > 2), GAN loss and discriminator updates activate
         m_active = train_step(
             L=L,
             ab=ab,
@@ -1156,7 +1076,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertGreater(m_active["loss_d"], 0.0)
         self.assertGreater(m_active["d_grad_norm"], 0.0)
 
-        # 5. Registry integrity check: exp_E_L4 and exp_E_Chroma hold ceteris paribus weights, exp_F exists
         self.assertEqual(EXPERIMENT_REGISTRY["exp_E_L4_layer4_only"].lambda_perceptual, 10.0)
         self.assertEqual(EXPERIMENT_REGISTRY["exp_E_L4_layer4_only"].lambda_gan, 1.0)
         self.assertEqual(EXPERIMENT_REGISTRY["exp_E_Chroma_reweighted"].lambda_perceptual, 10.0)
@@ -1206,7 +1125,6 @@ class TestImageColorizationSuite(unittest.TestCase):
         self.assertIn("clean_fid_status", res)
         self.assertIn("skipped_insufficient_samples", res["clean_fid_status"])
 
-        # Cleanup
         for p in [ckpt_path, test_manifest, out_json]:
             if p.exists():
                 p.unlink()

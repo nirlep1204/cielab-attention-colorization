@@ -97,7 +97,6 @@ def load_checkpoint(
     except TypeError:
         checkpoint = torch.load(p, map_location=dev)
 
-    # 1. Load Generator weights (only if generator is explicitly provided)
     if generator is not None:
         if "generator_state_dict" in checkpoint:
             generator.load_state_dict(checkpoint["generator_state_dict"])
@@ -110,7 +109,6 @@ def load_checkpoint(
         else:
             print(f"[Checkpoint] Note: No generator weights found in {path}; generator weights unchanged.")
 
-    # 2. Load Discriminator weights (only if discriminator is explicitly provided)
     if discriminator is not None:
         if "discriminator_state_dict" in checkpoint:
             discriminator.load_state_dict(checkpoint["discriminator_state_dict"])
@@ -119,7 +117,6 @@ def load_checkpoint(
         else:
             print(f"[Checkpoint] Note: No discriminator weights found in {path}; discriminator weights unchanged.")
 
-    # 3. Load Optimizers
     if optimizer_g is not None:
         if "optimizer_g_state_dict" in checkpoint:
             optimizer_g.load_state_dict(checkpoint["optimizer_g_state_dict"])
@@ -132,21 +129,18 @@ def load_checkpoint(
         elif "optimizer_D_state_dict" in checkpoint:
             optimizer_d.load_state_dict(checkpoint["optimizer_D_state_dict"])
 
-    # 4. Load Schedulers
     if scheduler_g is not None and "scheduler_g_state_dict" in checkpoint and checkpoint["scheduler_g_state_dict"] is not None:
         scheduler_g.load_state_dict(checkpoint["scheduler_g_state_dict"])
 
     if scheduler_d is not None and "scheduler_d_state_dict" in checkpoint and checkpoint["scheduler_d_state_dict"] is not None:
         scheduler_d.load_state_dict(checkpoint["scheduler_d_state_dict"])
 
-    # 5. Load Scalers
     if scaler_g is not None and "scaler_g_state_dict" in checkpoint and checkpoint["scaler_g_state_dict"] is not None:
         scaler_g.load_state_dict(checkpoint["scaler_g_state_dict"])
 
     if scaler_d is not None and "scaler_d_state_dict" in checkpoint and checkpoint["scaler_d_state_dict"] is not None:
         scaler_d.load_state_dict(checkpoint["scaler_d_state_dict"])
 
-    # 6. Restore RNG
     if restore_rng:
         restore_rng_state(checkpoint)
 

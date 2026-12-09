@@ -66,7 +66,7 @@ def main():
         if not p_d.exists():
             raise FileNotFoundError(f"Requested discriminator checkpoint not found: {args.ckpt_d}")
         print(f"[Diagnostic] Loading discriminator checkpoint from {args.ckpt_d}")
-        # Strictly isolate discriminator loading: generator=None prevents overwriting generator weights
+        # Load D separately so G weights cannot be overwritten.
         meta_d = load_checkpoint(args.ckpt_d, generator=None, discriminator=discriminator, device=device)
         d_keys = {"discriminator_state_dict", "model_D_state_dict"}
         if not any(k in meta_d for k in d_keys) and not any("discriminator" in k for k in meta_d.keys()):
@@ -96,12 +96,9 @@ def main():
     with open(out_p, "w", encoding="utf-8") as f:
         json.dump(results, f, indent=2)
 
-    print("\n" + "=" * 50)
-    print(" V1 DISCRIMINATOR DIAGNOSTIC REPORT")
-    print("=" * 50)
+    print("\n[V1 Discriminator Diagnostic Report]")
     for k, v in results.items():
         print(f"  {k:28s}: {v}")
-    print("=" * 50)
     print(f"Report saved to: {out_p.resolve()}")
 
 
