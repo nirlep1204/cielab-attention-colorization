@@ -1,0 +1,40 @@
+name: CI Verification Suite
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  unit-and-integration-tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.11"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+
+      - name: Install dependencies (CPU Torch for CI)
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install numpy scipy scikit-image Pillow matplotlib tqdm lpips clean-fid nbformat
+
+      - name: Validate Python syntax
+        run: python -m compileall -q src configs scripts tests main.py
+
+      - name: Validate research notebook schema
+        run: |
+          python -c "import nbformat; nb = nbformat.read('Image_Colorization_Research_Final.ipynb', as_version=4); nbformat.validate(nb); print(f'Notebook valid: {len(nb.cells)} cells')"
+
+      - name: Run automated unit & integration test suite
+        run: python -m unittest discover tests -v

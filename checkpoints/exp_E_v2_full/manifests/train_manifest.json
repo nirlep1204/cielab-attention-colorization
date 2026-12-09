@@ -1,0 +1,9 @@
+{
+  "split_name": "train",
+  "count": 3,
+  "paths": [
+    "tests\\samples\\000000000139.jpg",
+    "tests\\samples\\000000000285.jpg",
+    "tests\\samples\\000000039769.jpg"
+  ]
+}

@@ -1,0 +1,57 @@
+# Python & Bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Testing & Coverage
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+tests/tmp_*
+tests/extracted_verify/
+
+# Jupyter Notebook
+.ipynb_checkpoints/
+
+# Model Checkpoints & Large Archives (exceeds GitHub 100 MB limit; store in Drive/HF)
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+*.onnx
+*.zip
+
+# Datasets (COCO images must be mounted/downloaded externally)
+data/
+coco/
+train2017/
+val2017/
+configs/splits/v2_*.txt
+configs/splits/*_manifest.json
+
+# OS & Editor Artifacts
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.tmp

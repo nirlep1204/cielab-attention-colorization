@@ -1,0 +1,7 @@
+{
+  "split_name": "val",
+  "count": 1,
+  "paths": [
+    "tests\\samples\\000000000632.jpg"
+  ]
+}
