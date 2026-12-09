@@ -5,7 +5,7 @@
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache%202.0-green.svg)](LICENSE)
 [![CI](https://github.com/nirlep1204/cielab-attention-colorization/actions/workflows/ci.yml/badge.svg)](https://github.com/nirlep1204/cielab-attention-colorization/actions/workflows/ci.yml)
 [![Tests](https://img.shields.io/badge/Tests-21%20Passing-brightgreen.svg)](tests/test_all_modules.py)
-[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/nirlep1204/cielab-attention-colorization/blob/main/Image_Colorization_Research_Final.ipynb)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/)
 
 A scientifically rigorous, modular, and reproducible PyTorch research framework for automatic grayscale-to-color image synthesis in CIE $L^*a^*b^*$ (CIELAB) color space on the Microsoft COCO 2017 dataset (`118,287` train + `5,000` val images).
 
@@ -109,7 +109,6 @@ cielab-attention-colorization/
 │   └── infer.py                 # Production standalone inference script
 │
 ├── main.py                      # Master all-in-one executable runner
-├── Image_Colorization_Research_Final.ipynb # Clean, verified research notebook
 ├── tests/
 │   └── test_all_modules.py      # Automated unit and integration test suite
 ├── reports/
