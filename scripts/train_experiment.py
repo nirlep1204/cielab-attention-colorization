@@ -55,6 +55,7 @@ def main():
     parser.add_argument("--output_dir", type=str, default="checkpoints", help="Directory to save checkpoints and logs")
     parser.add_argument("--epochs", type=int, default=None, help="Override number of epochs")
     parser.add_argument("--batch_size", type=int, default=None, help="Override batch size")
+    parser.add_argument("--num_workers", type=int, default=None, help="DataLoader workers (auto: 2 on CUDA, 0 on CPU)")
     parser.add_argument("--lr_g", type=float, default=None, help="Override generator learning rate")
     parser.add_argument("--resume_ckpt", type=str, default=None, help="Path to checkpoint to resume training from")
     parser.add_argument("--val_max_batches", type=int, default=None, help="Limit validation batches per epoch (None = full val)")
@@ -93,8 +94,17 @@ def main():
     train_dataset = ColorizationDataset(train_paths, training=True, image_size=cfg.image_size)
     val_dataset = ColorizationDataset(val_paths, training=False, image_size=cfg.image_size)
 
-    train_loader = DataLoader(train_dataset, batch_size=bs, shuffle=True, worker_init_fn=worker_init_fn)
-    val_loader = DataLoader(val_dataset, batch_size=bs, shuffle=False)
+    nw = args.num_workers if args.num_workers is not None else (2 if device.type == "cuda" else 0)
+    pin = device.type == "cuda"
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=bs,
+        shuffle=True,
+        num_workers=nw,
+        pin_memory=pin,
+        worker_init_fn=worker_init_fn if nw > 0 else None,
+    )
+    val_loader = DataLoader(val_dataset, batch_size=bs, shuffle=False, num_workers=nw, pin_memory=pin)
     print(f"[Data] Training set: {len(train_dataset)} images | Validation set: {len(val_dataset)} images")
 
     if "v2" in cfg.architecture.lower() or cfg.use_attention or cfg.unfreeze_from != "none":

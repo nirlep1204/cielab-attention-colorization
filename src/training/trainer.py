@@ -302,7 +302,14 @@ class ColorizationTrainer:
         }
         steps_counted = 0
 
-        for step_idx, batch in enumerate(dataloader):
+        try:
+            from tqdm import tqdm
+            show_bar = len(dataloader) > 10
+        except ImportError:
+            show_bar = False
+
+        iterator = tqdm(dataloader, desc=f"Epoch {epoch:02d}", leave=True, mininterval=2.0) if show_bar else dataloader
+        for step_idx, batch in enumerate(iterator):
             if epoch == self.start_epoch and step_idx < self.resume_step:
                 continue
 
@@ -332,6 +339,12 @@ class ColorizationTrainer:
             for k in running:
                 running[k] += metrics[k]
             steps_counted += 1
+
+            if show_bar and (step_idx % 25 == 0):
+                iterator.set_postfix(
+                    g=f"{running['loss_g'] / steps_counted:.3f}",
+                    d=f"{running['loss_d'] / steps_counted:.3f}",
+                )
 
         avg_metrics = {k: running[k] / max(1, steps_counted) for k in running}
         return avg_metrics

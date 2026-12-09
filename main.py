@@ -49,7 +49,7 @@ from src.evaluation.metrics import evaluate_model_comprehensive
 from src.evaluation.clean_fid_wrapper import compute_verified_clean_fid
 from src.evaluation.discriminator_diagnostics import run_discriminator_diagnostics
 from src.evaluation.visualizer import plot_image_colorization_comparison
-from src.utils.seed import set_seed
+from src.utils.seed import set_seed, worker_init_fn
 from src.utils.hardware import get_device, memory_summary
 from src.utils.color_conversions import lab_to_rgb_numpy, lab_to_rgb_torch
 
@@ -62,7 +62,7 @@ def mode_eval_v1(args, device):
         return
 
     dataset = ColorizationDataset(image_paths, training=False)
-    dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
+    dataloader = DataLoader(dataset, batch_size=args.batch_size or 4, shuffle=False)
 
     if args.ckpt:
         print(f"Loading checkpoint: {args.ckpt}")
@@ -106,7 +106,7 @@ def mode_diag_v1(args, device):
         return
 
     dataset = ColorizationDataset(image_paths, training=False)
-    dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
+    dataloader = DataLoader(dataset, batch_size=args.batch_size or 4, shuffle=False)
 
     generator = build_v1_generator(pretrained=True)
     discriminator = build_v1_discriminator()
@@ -201,8 +201,23 @@ def mode_train(args, device):
     train_dataset = ColorizationDataset(train_paths, training=True, image_size=cfg.image_size)
     val_dataset = ColorizationDataset(val_paths, training=False, image_size=cfg.image_size)
 
-    train_loader = DataLoader(train_dataset, batch_size=args.batch_size or cfg.batch_size, shuffle=True)
-    val_loader = DataLoader(val_dataset, batch_size=args.batch_size or cfg.batch_size, shuffle=False)
+    nw = args.num_workers if getattr(args, "num_workers", None) is not None else (2 if device.type == "cuda" else 0)
+    pin = device.type == "cuda"
+    train_loader = DataLoader(
+        train_dataset,
+        batch_size=args.batch_size or cfg.batch_size,
+        shuffle=True,
+        num_workers=nw,
+        pin_memory=pin,
+        worker_init_fn=worker_init_fn if nw > 0 else None,
+    )
+    val_loader = DataLoader(
+        val_dataset,
+        batch_size=args.batch_size or cfg.batch_size,
+        shuffle=False,
+        num_workers=nw,
+        pin_memory=pin,
+    )
 
     if "v2" in cfg.architecture.lower() or cfg.use_attention or cfg.unfreeze_from != "none":
         generator = build_v2_generator(
@@ -412,8 +427,15 @@ def mode_eval(args, device):
         raise ValueError("No evaluation images found for mode_eval.")
 
     print(f"\n[Mode: Eval] Evaluating '{cfg.exp_id}' on {len(image_paths):,} images ({split_label})")
+    nw = args.num_workers if getattr(args, "num_workers", None) is not None else (2 if device.type == "cuda" else 0)
     dataset = ColorizationDataset(image_paths, training=False, image_size=cfg.image_size)
-    dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
+    dataloader = DataLoader(
+        dataset,
+        batch_size=args.batch_size or cfg.batch_size,
+        shuffle=False,
+        num_workers=nw,
+        pin_memory=(device.type == "cuda"),
+    )
 
     if is_grayscale:
         predict_fn = lambda L: torch.zeros(L.size(0), 2, L.size(2), L.size(3), device=L.device)
@@ -522,7 +544,8 @@ def main():
     parser.add_argument("--output_dir", type=str, default=None)
     parser.add_argument("--exp_id", type=str, default="exp_E_v2_full")
     parser.add_argument("--epochs", type=int, default=None)
-    parser.add_argument("--batch_size", type=int, default=4)
+    parser.add_argument("--batch_size", type=int, default=None)
+    parser.add_argument("--num_workers", type=int, default=None, help="DataLoader workers (auto: 2 on CUDA, 0 on CPU)")
     parser.add_argument("--lr_g", type=float, default=None)
     parser.add_argument("--max_batches", type=int, default=None)
     parser.add_argument("--val_max_batches", type=int, default=None, help="Limit validation batches per epoch (None = full val)")
