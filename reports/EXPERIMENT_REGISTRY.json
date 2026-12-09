@@ -28,12 +28,12 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "fully_evaluated",
-    "notes": "Non-parametric sanity baseline."
+    "status": "pending",
+    "notes": "Non-parametric lower-bound baseline."
   },
-  "v1_epoch8": {
-    "exp_id": "v1_epoch8",
-    "name": "Historical V1 (Epoch 8 Checkpoint)",
+  "exp_B0_v1_baseline": {
+    "exp_id": "exp_B0_v1_baseline",
+    "name": "Baseline V1 (Frozen ResNet50 + U-Net + BN PatchGAN + BCE)",
     "architecture": "ResNet50 Encoder (Frozen) + U-Net Decoder",
     "unfreeze_from": "none",
     "use_attention": false,
@@ -60,40 +60,8 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "fully_evaluated",
-    "notes": "Historical best-SSIM checkpoint (SSIM=0.9256)."
-  },
-  "v1_epoch10": {
-    "exp_id": "v1_epoch10",
-    "name": "Historical V1 (Epoch 10 Checkpoint)",
-    "architecture": "ResNet50 Encoder (Frozen) + U-Net Decoder",
-    "unfreeze_from": "none",
-    "use_attention": false,
-    "upsample_mode": "bilinear",
-    "discriminator_type": "PatchGAN_BatchNorm",
-    "loss_chrom": "l1",
-    "chroma_alpha": 2.0,
-    "perceptual_type": "resnet50",
-    "adversarial_loss_type": "bce",
-    "lambda_l1": 100.0,
-    "lambda_perceptual": 10.0,
-    "lambda_gan": 1.0,
-    "lambda_colorfulness": 0.0,
-    "gan_warmup_epochs": 0,
-    "lr_g": 0.0002,
-    "lr_d": 0.0001,
-    "encoder_lr_mult": 0.1,
-    "d_update_every": 1,
-    "grad_clip_norm": 5.0,
-    "batch_size": 8,
-    "epochs": 10,
-    "image_size": 256,
-    "resize_size": 286,
-    "seed": 42,
-    "use_amp": true,
-    "checkpoint_dir": "checkpoints",
-    "status": "fully_evaluated",
-    "notes": "Historical best-PSNR/L1 checkpoint (PSNR=24.55 dB)."
+    "status": "pending",
+    "notes": "Original V1 architecture baseline for controlled comparison."
   },
   "exp_B_l1_only": {
     "exp_id": "exp_B_l1_only",
@@ -124,7 +92,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Direct continuous L1 regression in CIELAB."
   },
   "exp_C0_resnet_perceptual": {
@@ -156,7 +124,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Isolates the historical ResNet50 perceptual loss without GAN."
   },
   "exp_C_vgg19_perceptual": {
@@ -188,7 +156,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Multiscale VGG19 perceptual supervision."
   },
   "exp_D_sn_gan": {
@@ -220,7 +188,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Corrected adversarial training with Spectral Normalization and Hinge loss."
   },
   "exp_E_v2_full": {
@@ -252,7 +220,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Complete upgraded V2 architecture."
   },
   "exp_E_L4_layer4_only": {
@@ -284,7 +252,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Tests whether fine-tuning layer 4 alone is sufficient (ceteris paribus vs Exp E)."
   },
   "exp_E_Chroma_reweighted": {
@@ -316,7 +284,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Dynamic saturation reweighting to combat desaturation collapse (ceteris paribus vs Exp E)."
   },
   "exp_F_nogan_ddcolor": {
@@ -348,7 +316,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Synthesizes DeOldify (NoGAN warmup + PixelShuffle/ICNR) and DDColor (Hasler-Susstrunk Colorfulness Loss)."
   },
   "ddcolor_pretrained_benchmark": {
@@ -380,7 +348,7 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "implemented_not_run",
+    "status": "pending",
     "notes": "Dedicated external state-of-the-art quantitative benchmark."
   }
 }

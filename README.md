@@ -19,23 +19,22 @@ This codebase documents a structured progression from a broken **Version 1 (V1)*
 
 ---
 
-## Benchmarks (COCO `val2017`, 5,000 Images)
+## Experiment Matrix (COCO `train2017` Held-Out Test Split, 5,000 Images)
 
-![Verified Historical Benchmarks](reports/figures/verified_v1_benchmarks.png)
+All experiments below start from a clean slate (`status=pending`) to be trained and evaluated on the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` test):
 
 | Configuration | Chroma MAE ↓ | CIE $\Delta E_{2000}$ ↓ | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ | Clean-FID ↓ | Colorfulness Ratio | Status |
 |---|---|---|---|---|---|---|---|---|
-| **Grayscale Baseline ($a=0, b=0$)** | 0.07899 | 10.620 | 23.236 | 0.91637 | 0.2270 | 29.75 | 0.0000 | Evaluated |
-| **V1 Epoch 8** (`best_generator.pth`) | 0.06137 | 8.665 | 24.535 | **0.92564** | 0.1539 | 11.77 | 0.6210 | Evaluated |
-| **V1 Epoch 10** (`latest.pth`) | **0.06105** | **8.652** | **24.554** | 0.92513 | **0.1505** | **10.90** | 0.6345 | Evaluated |
-| **Exp B**: L1 Regression | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp C0**: L1 + ResNet50 Perceptual | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp C**: L1 + VGG19 Perceptual | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp D**: Spectral-Norm Hinge PatchGAN | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp E**: V2 Full (Attention + L3/L4) | — | — | — | — | — | — | — | Smoke-tested (GPU pending) |
-| **Exp E_L4**: Layer 4 Only Fine-Tuning | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp E_Chroma**: Chroma-Reweighted L1 | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
-| **Exp F**: V2 + PixelShuffle/ICNR + NoGAN + Colorfulness | — | — | — | — | — | — | — | Ready (Colab GPU pending) |
+| **Exp A**: Grayscale Baseline ($a=0, b=0$) | — | — | — | — | — | — | — | Pending eval |
+| **Exp B0**: V1 Baseline (Frozen ResNet50 + BN-GAN + BCE) | — | — | — | — | — | — | — | Pending training |
+| **Exp B**: L1 Regression Only | — | — | — | — | — | — | — | Pending training |
+| **Exp C0**: L1 + ResNet50 Perceptual | — | — | — | — | — | — | — | Pending training |
+| **Exp C**: L1 + VGG19 Perceptual | — | — | — | — | — | — | — | Pending training |
+| **Exp D**: Spectral-Norm Hinge PatchGAN | — | — | — | — | — | — | — | Pending training |
+| **Exp E**: V2 Full (Attention + L3/L4 + Charbonnier) | — | — | — | — | — | — | — | Pending training |
+| **Exp E_L4**: Layer 4 Only Fine-Tuning | — | — | — | — | — | — | — | Pending training |
+| **Exp E_Chroma**: Chroma-Reweighted L1 | — | — | — | — | — | — | — | Pending training |
+| **Exp F**: V2 + PixelShuffle/ICNR + NoGAN + Colorfulness | — | — | — | — | — | — | — | Pending training |
 | **DDColor** (ICCV 2023) | — | — | — | — | — | — | — | Benchmark wrapper ready |
 
 ---

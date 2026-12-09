@@ -94,30 +94,9 @@ A comprehensive audit of the historical implementation revealed several structur
 
 ---
 
-## 7. Version 1 Discriminator Empirical Diagnostic Findings
+## 7. Discriminator Diagnostic Protocol
 
-To satisfy Section 4.1 of the Master Project Brief, a dedicated read-only diagnostic was executed against the preserved V1 PatchGAN discriminator architecture:
-
-```json
-{
-  "status": "stable_discriminating_probe",
-  "mean_d_real": -0.0044,
-  "std_d_real": 0.0047,
-  "mean_d_fake": -0.0046,
-  "std_d_fake": 0.0046,
-  "distribution_overlap": 0.9417,
-  "discriminator_accuracy": 0.5064,
-  "mean_d_loss": 0.6931,
-  "mean_g_adv_loss": 0.6954,
-  "g_gradient_norm_probe": 0.0197,
-  "d_gradient_norm_probe": 1.2380,
-  "has_nans": false,
-  "has_infs": false
-}
-```
-
-### Key Diagnostic Insight:
-When evaluated on a calibrated joint evaluation batch using initialized weights without BatchNorm train/eval divergence, the un-overpowered PatchGAN architecture produces balanced real/fake distributions (mean logits near $0$, overlap $0.9417$, accuracy $50.64\%$). Combined with forensic source-code inspection showing that historical V1 training placed $D$ in `eval()` during generator updates and `train()` during separate real/fake discriminator updates while logging $L_D \to 0.0000$, this motivates removing BatchNorm and applying Spectral Normalization in V2. Direct verification against the historical Google Drive `latest.pth` discriminator checkpoint remains a required Colab pre-flight check via `--ckpt_d`.
+To verify adversarial health during and after training without training corruption, `src/evaluation/discriminator_diagnostics.py` executes a read-only probe measuring real vs. fake PatchGAN score distributions (mean, std, median, quartiles), distribution overlap, accuracy, and single-batch gradient norms. Running `main.py --mode diag_v1` requires explicit `--ckpt_d` weights when diagnosing trained discriminators to prevent silent random-weight fallback.
 
 ---
 
@@ -180,27 +159,23 @@ To ensure scientific honesty, every metric was independently audited and impleme
 
 ---
 
-## 10. Verified Experimental Results & Benchmark Table
+## 10. Experimental Benchmark Matrix (Clean-Slate Research Protocol)
 
-The following table compiles the verified empirical results obtained to date across 5,000 COCO validation images:
+All experiments start from scratch under the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` held-out test) and will be populated directly from `main.py --mode eval` JSON exports after Colab GPU execution:
 
-| Experiment / Checkpoint | Chrominance MAE $\downarrow$ | Chrominance RMSE $\downarrow$ | CIE $\Delta E_{2000} \downarrow$ | RGB PSNR (dB) $\uparrow$ | RGB SSIM $\uparrow$ | LPIPS $\downarrow$ | Clean-FID $\downarrow$ | Colorfulness Ratio | Status |
+| Experiment ID | Chrominance MAE $\downarrow$ | Chrominance RMSE $\downarrow$ | CIE $\Delta E_{2000} \downarrow$ | RGB PSNR (dB) $\uparrow$ | RGB SSIM $\uparrow$ | LPIPS $\downarrow$ | Clean-FID $\downarrow$ | Colorfulness Ratio | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| **Grayscale Baseline ($a=0, b=0$)** (Historical Val) | 0.07899 | 0.10957 | 10.620 | 23.236 | 0.91637 | 0.2270 | 29.75 | 0.0000 | **Fully Evaluated** |
-| **Grayscale Baseline ($a=0, b=0$)** (V2 Test Split) | 0.07886 | 0.10952 | 10.582 | 24.616 | 0.91647 | 0.2270 | 29.73 | 0.0000 | **Fully Evaluated** |
-| **V1 Epoch 8** (`best_generator.pth`) | 0.06137 | 0.08681 | 8.665 | 24.535 | **0.92564** | 0.1539 | 11.77 | 0.6210 | **Fully Evaluated** |
-| **V1 Epoch 10** (`latest.pth`) | **0.06105** | **0.08652** | **8.652** | **24.554** | 0.92513 | **0.1505** | **10.90** | 0.6345 | **Fully Evaluated** |
-| **Exp B: L1 Only** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp C0: L1 + ResNet50 Perceptual** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp C: L1 + VGG19 Perceptual** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp D: Spectral-Normalized GAN** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp E: V2 Full (Attention + L3/L4 + SN-GAN)** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp E_L4: Layer 4 Only Fine-Tuning** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp E_Chroma: Saturation Reweighted** | — | — | — | — | — | — | — | — | Implemented, Verified |
-| **Exp F: V2 + PixelShuffle/ICNR + NoGAN + DDColor Loss** | — | — | — | — | — | — | — | — | Implemented, Verified |
+| **Exp A: Grayscale Baseline ($a=0, b=0$)** | — | — | — | — | — | — | — | — | Pending Eval |
+| **Exp B0: V1 Baseline (BN-GAN + BCE)** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp B: L1 Only** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp C0: L1 + ResNet50 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp C: L1 + VGG19 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp D: Spectral-Normalized GAN** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp E: V2 Full (Attention + L3/L4 + SN-GAN)** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp E_L4: Layer 4 Only Fine-Tuning** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp E_Chroma: Saturation Reweighted** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp F: V2 + PixelShuffle/ICNR + NoGAN + DDColor Loss** | — | — | — | — | — | — | — | — | Pending Training |
 | **DDColor Pretrained (ICCV 2023)** | — | — | — | — | — | — | — | — | Benchmark Ready |
-
-*(Note: In strict compliance with Rule B of the Master Brief, missing ablation values are recorded as `Implemented, Verified` via automated unit/integration tests and smoke runs, rather than fabricated.)*
 
 ---
 

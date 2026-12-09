@@ -387,16 +387,18 @@ def mode_infer(args, device):
 
 
 def mode_eval(args, device):
-    """Evaluate a trained V1 or V2 experiment checkpoint on a held-out test or validation manifest."""
+    """Evaluate a trained experiment checkpoint (or exp_A_grayscale) on a test/val manifest."""
     cfg = EXPERIMENT_REGISTRY.get(args.exp_id)
     if cfg is None:
         raise ValueError(f"Unknown exp_id: {args.exp_id}. Choose from: {list(EXPERIMENT_REGISTRY.keys())}")
 
+    is_grayscale = cfg.exp_id == "exp_A_grayscale"
     ckpt_path = args.ckpt_g or args.ckpt
-    if not ckpt_path:
-        raise ValueError("Evaluation mode requires --ckpt_g (or --ckpt) pointing to a valid generator checkpoint.")
-    if not Path(ckpt_path).exists():
-        raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
+    if not is_grayscale:
+        if not ckpt_path:
+            raise ValueError("Evaluation mode requires --ckpt_g (or --ckpt) pointing to a valid generator checkpoint.")
+        if not Path(ckpt_path).exists():
+            raise FileNotFoundError(f"Checkpoint not found: {ckpt_path}")
 
     manifest_path = args.test_manifest or args.val_manifest
     if manifest_path:
@@ -413,18 +415,22 @@ def mode_eval(args, device):
     dataset = ColorizationDataset(image_paths, training=False, image_size=cfg.image_size)
     dataloader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
 
-    if "v2" in cfg.architecture.lower() or cfg.use_attention or cfg.unfreeze_from != "none":
-        generator = build_v2_generator(
-            unfreeze_from=cfg.unfreeze_from,
-            use_attention=cfg.use_attention,
-            pretrained=False,
-            upsample_mode=cfg.upsample_mode,
-        )
+    if is_grayscale:
+        predict_fn = lambda L: torch.zeros(L.size(0), 2, L.size(2), L.size(3), device=L.device)
     else:
-        generator = build_v1_generator(pretrained=False)
+        if "v2" in cfg.architecture.lower() or cfg.use_attention or cfg.unfreeze_from != "none":
+            generator = build_v2_generator(
+                unfreeze_from=cfg.unfreeze_from,
+                use_attention=cfg.use_attention,
+                pretrained=False,
+                upsample_mode=cfg.upsample_mode,
+            )
+        else:
+            generator = build_v1_generator(pretrained=False)
 
-    load_checkpoint(ckpt_path, generator=generator, device=device)
-    generator.to(device).eval()
+        load_checkpoint(ckpt_path, generator=generator, device=device)
+        generator.to(device).eval()
+        predict_fn = lambda L: generator(L)
 
     lpips_model = None
     if args.compute_lpips:
@@ -435,7 +441,7 @@ def mode_eval(args, device):
             print(f"[Eval] LPIPS skipped ({e})")
 
     results = evaluate_model_comprehensive(
-        predict_ab_fn=lambda L: generator(L),
+        predict_ab_fn=predict_fn,
         dataloader=dataloader,
         device=device,
         label=args.model_label if args.model_label != "Model" else cfg.exp_id,
@@ -454,7 +460,7 @@ def mode_eval(args, device):
                     break
                 L = batch["L"].to(device)
                 ab = batch["ab"].to(device)
-                pred_ab = generator(L)
+                pred_ab = predict_fn(L)
                 real_rgb = lab_to_rgb_torch(L.float(), ab.float()).permute(0, 2, 3, 1).cpu().numpy()
                 pred_rgb = lab_to_rgb_torch(L.float(), pred_ab.float()).permute(0, 2, 3, 1).cpu().numpy()
                 real_imgs.extend(list(real_rgb))
@@ -470,7 +476,7 @@ def mode_eval(args, device):
         results["clean_fid"] = fid_score
         results["clean_fid_status"] = fid_status
 
-    results["checkpoint_path"] = str(ckpt_path)
+    results["checkpoint_path"] = str(ckpt_path) if ckpt_path else "none (grayscale baseline)"
     out_p = Path(args.output_json or f"reports/{cfg.exp_id}_eval_results.json")
     out_p.parent.mkdir(parents=True, exist_ok=True)
     with open(out_p, "w", encoding="utf-8") as f:
