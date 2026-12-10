@@ -28,10 +28,17 @@ def capture_rng_state() -> dict[str, Any]:
 def restore_rng_state(state: dict[str, Any]) -> None:
     """Restore all random number generator states if present in checkpoint dictionary."""
     if "torch_rng_state" in state and state["torch_rng_state"] is not None:
-        torch.set_rng_state(state["torch_rng_state"])
+        rng_t = state["torch_rng_state"]
+        if torch.is_tensor(rng_t):
+            rng_t = rng_t.detach().cpu().to(torch.uint8)
+        torch.set_rng_state(rng_t)
     if "cuda_rng_state" in state and state["cuda_rng_state"] is not None and torch.cuda.is_available():
         try:
-            torch.cuda.set_rng_state_all(state["cuda_rng_state"])
+            cuda_states = [
+                s.detach().cpu().to(torch.uint8) if torch.is_tensor(s) else s
+                for s in state["cuda_rng_state"]
+            ]
+            torch.cuda.set_rng_state_all(cuda_states)
         except Exception:
             pass
     if "numpy_rng_state" in state and state["numpy_rng_state"] is not None:
@@ -91,11 +98,10 @@ def load_checkpoint(
     if not p.exists():
         raise FileNotFoundError(f"Checkpoint not found at: {path}")
 
-    dev = device or torch.device("cpu")
     try:
-        checkpoint = torch.load(p, map_location=dev, weights_only=False)
+        checkpoint = torch.load(p, map_location="cpu", weights_only=False)
     except TypeError:
-        checkpoint = torch.load(p, map_location=dev)
+        checkpoint = torch.load(p, map_location="cpu")
 
     if generator is not None:
         if "generator_state_dict" in checkpoint:
