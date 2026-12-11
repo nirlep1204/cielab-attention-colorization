@@ -28,8 +28,8 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "pending",
-    "notes": "Non-parametric lower-bound baseline."
+    "status": "evaluated",
+    "notes": "Evaluated on 5,000 test images: Chroma MAE=0.07984, dE2000=10.676, FID=29.94, LPIPS=0.2294."
   },
   "exp_B0_v1_baseline": {
     "exp_id": "exp_B0_v1_baseline",
@@ -60,8 +60,8 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "pending",
-    "notes": "Original V1 architecture baseline for controlled comparison."
+    "status": "evaluated",
+    "notes": "Evaluated on 5,000 test images: Chroma MAE=0.06352, dE2000=8.819, FID=12.63, LPIPS=0.1719."
   },
   "exp_B_l1_only": {
     "exp_id": "exp_B_l1_only",
@@ -92,8 +92,8 @@
     "seed": 42,
     "use_amp": true,
     "checkpoint_dir": "checkpoints",
-    "status": "pending",
-    "notes": "Direct continuous L1 regression in CIELAB."
+    "status": "evaluated",
+    "notes": "Evaluated on 5,000 test images: Chroma MAE=0.05956, dE2000=8.374, FID=14.19, LPIPS=0.1535."
   },
   "exp_C0_resnet_perceptual": {
     "exp_id": "exp_C0_resnet_perceptual",

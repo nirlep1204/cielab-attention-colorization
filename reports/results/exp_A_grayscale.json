@@ -1,0 +1,20 @@
+{
+  "model_label": "exp_A_grayscale",
+  "split_name": "held_out_test",
+  "images_evaluated": 5000,
+  "chrominance_mae": 0.07984315829409802,
+  "mae_a": 0.05601620334146692,
+  "mae_b": 0.10367011324672913,
+  "chrominance_rmse": 0.11088804697847927,
+  "delta_e_2000": 10.675694596565096,
+  "psnr_rgb": 24.497215868912928,
+  "ssim_rgb": 0.9148970235758068,
+  "lpips": 0.22939143854161326,
+  "colorfulness_pred": 0.0034064755737487473,
+  "colorfulness_gt": 42.57769428077402,
+  "colorfulness_ratio": 8.000610721860867e-05,
+  "inference_fps": 32575.117928565844,
+  "clean_fid": 29.93610802088483,
+  "clean_fid_status": "verified_cleanfid_mode_clean",
+  "checkpoint_path": "none (grayscale baseline)"
+}

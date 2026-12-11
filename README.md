@@ -19,15 +19,17 @@ This codebase documents a structured progression from a broken **Version 1 (V1)*
 
 ---
 
-## Experiment Matrix (COCO `train2017` Held-Out Test Split, 5,000 Images)
+## Experiment Matrix & Stage 1 Results (COCO `train2017` Held-Out Test Split, 5,000 Images)
 
-All experiments below start from a clean slate (`status=pending`) to be trained and evaluated on the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` test):
+All experiments run under the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` held-out test; `val2017` isolated). JSON exports are stored in [reports/results/](reports/results/).
+
+![Stage 1 Empirical Results](reports/figures/empirical_results_stage1.png)
 
 | Configuration | Chroma MAE ↓ | CIE $\Delta E_{2000}$ ↓ | PSNR (dB) ↑ | SSIM ↑ | LPIPS ↓ | Clean-FID ↓ | Colorfulness Ratio | Status |
 |---|---|---|---|---|---|---|---|---|
-| **Exp A**: Grayscale Baseline ($a=0, b=0$) | — | — | — | — | — | — | — | Pending eval |
-| **Exp B0**: V1 Baseline (Frozen ResNet50 + BN-GAN + BCE) | — | — | — | — | — | — | — | Pending training |
-| **Exp B**: L1 Regression Only | — | — | — | — | — | — | — | Pending training |
+| **Exp A**: Grayscale Baseline ($a=0, b=0$) | 0.07984 | 10.676 | 24.497 | 0.91490 | 0.2294 | 29.94 | 0.0001 | Evaluated |
+| **Exp B0**: V1 Baseline (Frozen ResNet50 + BN-GAN + BCE) | 0.06352 | 8.819 | 24.310 | 0.92039 | 0.1719 | **12.63** | 0.4579 | Evaluated |
+| **Exp B**: L1 Regression Only | **0.05956** | **8.374** | **24.624** | **0.92682** | **0.1535** | 14.19 | **0.5821** | Evaluated |
 | **Exp C0**: L1 + ResNet50 Perceptual | — | — | — | — | — | — | — | Pending training |
 | **Exp C**: L1 + VGG19 Perceptual | — | — | — | — | — | — | — | Pending training |
 | **Exp D**: Spectral-Norm Hinge PatchGAN | — | — | — | — | — | — | — | Pending training |
@@ -36,6 +38,10 @@ All experiments below start from a clean slate (`status=pending`) to be trained 
 | **Exp E_Chroma**: Chroma-Reweighted L1 | — | — | — | — | — | — | — | Pending training |
 | **Exp F**: V2 + PixelShuffle/ICNR + NoGAN + Colorfulness | — | — | — | — | — | — | — | Pending training |
 | **DDColor** (ICCV 2023) | — | — | — | — | — | — | — | Benchmark wrapper ready |
+
+- **Stage 1 Key Finding**: Pure $L_1$ regression (`Exp B`) outperformed the V1 BN-PatchGAN + BCE baseline (`Exp B0`) on Chrominance MAE (`0.05956` vs `0.06352`), $\Delta E_{2000}$ (`8.374` vs `8.819`), LPIPS (`0.1535` vs `0.1719`), PSNR (`24.62` vs `24.31`), and Colorfulness (`0.5821` vs `0.4579`). Critic diagnostics on `Exp B0` confirmed unbounded critic dominance (`95.17%` accuracy, logits `+20.46 / -7.76`, probe gradient norm `4,171.8`), directly explaining V1's instability while `Exp B0` retained a global FID edge (`12.63` vs `14.19`).
+
+![Exp B0 Critic Diagnostic](reports/figures/v1_discriminator_diagnostic.png)
 
 ---
 

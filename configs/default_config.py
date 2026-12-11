@@ -58,8 +58,8 @@ EXPERIMENT_REGISTRY: dict[str, ExperimentConfig] = {
         exp_id="exp_A_grayscale",
         name="Grayscale Baseline (a=0, b=0)",
         architecture="Zero-Chrominance Dummy Predictor",
-        status="pending",
-        notes="Non-parametric lower-bound baseline.",
+        status="evaluated",
+        notes="Evaluated on 5,000 test images: Chroma MAE=0.07984, dE2000=10.676, FID=29.94, LPIPS=0.2294.",
     ),
     "exp_B0_v1_baseline": ExperimentConfig(
         exp_id="exp_B0_v1_baseline",
@@ -72,8 +72,8 @@ EXPERIMENT_REGISTRY: dict[str, ExperimentConfig] = {
         lambda_l1=100.0,
         lambda_perceptual=10.0,
         lambda_gan=1.0,
-        status="pending",
-        notes="Original V1 architecture baseline for controlled comparison.",
+        status="evaluated",
+        notes="Evaluated on 5,000 test images: Chroma MAE=0.06352, dE2000=8.819, FID=12.63, LPIPS=0.1719.",
     ),
     "exp_B_l1_only": ExperimentConfig(
         exp_id="exp_B_l1_only",
@@ -85,8 +85,8 @@ EXPERIMENT_REGISTRY: dict[str, ExperimentConfig] = {
         lambda_l1=100.0,
         lambda_perceptual=0.0,
         lambda_gan=0.0,
-        status="pending",
-        notes="Direct continuous L1 regression in CIELAB.",
+        status="evaluated",
+        notes="Evaluated on 5,000 test images: Chroma MAE=0.05956, dE2000=8.374, FID=14.19, LPIPS=0.1535.",
     ),
     "exp_C0_resnet_perceptual": ExperimentConfig(
         exp_id="exp_C0_resnet_perceptual",

@@ -1,0 +1,20 @@
+{
+  "model_label": "exp_B0_v1_baseline",
+  "split_name": "held_out_test",
+  "images_evaluated": 5000,
+  "chrominance_mae": 0.06351808607936837,
+  "mae_a": 0.04883673086399212,
+  "mae_b": 0.07819944129474461,
+  "chrominance_rmse": 0.0910599798687268,
+  "delta_e_2000": 8.81934713640809,
+  "psnr_rgb": 24.310442076036484,
+  "ssim_rgb": 0.9203917188488853,
+  "lpips": 0.17191886524881703,
+  "colorfulness_pred": 19.494696798218513,
+  "colorfulness_gt": 42.57769428077402,
+  "colorfulness_ratio": 0.45786173083170817,
+  "inference_fps": 95.26667372867853,
+  "clean_fid": 12.633954324968443,
+  "clean_fid_status": "verified_cleanfid_mode_clean",
+  "checkpoint_path": "/content/drive/MyDrive/Colorization_Runs/exp_B0_v1_baseline/best_generator.pth"
+}

@@ -1,0 +1,32 @@
+{
+  "status": "distinguishable_distributions",
+  "distribution_overlap": 0.0964,
+  "real_accuracy": 0.9043,
+  "fake_accuracy": 0.9991,
+  "discriminator_accuracy": 0.9517,
+  "mean_d_real": 20.4625,
+  "std_d_real": 16.9176,
+  "median_d_real": 17.5656,
+  "q25_d_real": 9.2152,
+  "q75_d_real": 29.2128,
+  "valid_samples_real": 72000,
+  "mean_d_fake": -7.7562,
+  "std_d_fake": 4.1112,
+  "median_d_fake": -6.7041,
+  "q25_d_fake": -10.572,
+  "q75_d_fake": -4.3723,
+  "valid_samples_fake": 72000,
+  "mean_d_loss": 0.1749,
+  "mean_g_adv_loss": 7.7683,
+  "g_gradient_norm_probe": 747.863,
+  "d_gradient_norm_probe": 4171.8218,
+  "has_nans": false,
+  "has_infs": false,
+  "provenance": {
+    "generator_checkpoint": "/content/drive/MyDrive/Colorization_Runs/exp_B0_v1_baseline/best_generator.pth",
+    "discriminator_checkpoint": "/content/drive/MyDrive/Colorization_Runs/exp_B0_v1_baseline/latest.pth",
+    "generator_loaded": true,
+    "discriminator_loaded": true
+  },
+  "interpretation": "Discriminator differentiates between real and fake samples with partial distribution overlap."
+}

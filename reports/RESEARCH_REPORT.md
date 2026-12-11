@@ -94,9 +94,27 @@ A comprehensive audit of the historical implementation revealed several structur
 
 ---
 
-## 7. Discriminator Diagnostic Protocol
+## 7. Empirical Discriminator Diagnostic (`Exp B0`: V1 Baseline)
 
-To verify adversarial health during and after training without training corruption, `src/evaluation/discriminator_diagnostics.py` executes a read-only probe measuring real vs. fake PatchGAN score distributions (mean, std, median, quartiles), distribution overlap, accuracy, and single-batch gradient norms. Running `main.py --mode diag_v1` requires explicit `--ckpt_d` weights when diagnosing trained discriminators to prevent silent random-weight fallback.
+Running `main.py --mode diag_v1` against the trained `exp_B0_v1_baseline` checkpoint (`latest.pth` critic, `best_generator.pth` generator across 72,000 real/fake patch logits) confirmed severe critic overpower under unbounded BatchNorm + BCE:
+
+```json
+{
+  "status": "distinguishable_distributions",
+  "distribution_overlap": 0.0964,
+  "real_accuracy": 0.9043,
+  "fake_accuracy": 0.9991,
+  "discriminator_accuracy": 0.9517,
+  "mean_d_real": 20.4625,
+  "mean_d_fake": -7.7562,
+  "mean_d_loss": 0.1749,
+  "mean_g_adv_loss": 7.7683,
+  "g_gradient_norm_probe": 747.863,
+  "d_gradient_norm_probe": 4171.8218
+}
+```
+
+With only $9.64\%$ distribution overlap and $95.17\%$ classification accuracy ($99.91\%$ fake rejection), logits diverged from $+20.46$ (real) to $-7.76$ (fake), producing critic gradient norms of $4,171.8$ and motivating Spectral Normalization + Hinge loss + BatchNorm removal in V2.
 
 ---
 
@@ -159,15 +177,15 @@ To ensure scientific honesty, every metric was independently audited and impleme
 
 ---
 
-## 10. Experimental Benchmark Matrix (Clean-Slate Research Protocol)
+## 10. Experimental Benchmark Matrix (COCO `train2017` Held-Out Test Split, 5,000 Images)
 
-All experiments start from scratch under the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` held-out test) and will be populated directly from `main.py --mode eval` JSON exports after Colab GPU execution:
+All experiments run under the unified disjoint COCO `train2017` split (`108,287` train / `5,000` val / `5,000` held-out test) and export metrics to `reports/results/`:
 
 | Experiment ID | Chrominance MAE $\downarrow$ | Chrominance RMSE $\downarrow$ | CIE $\Delta E_{2000} \downarrow$ | RGB PSNR (dB) $\uparrow$ | RGB SSIM $\uparrow$ | LPIPS $\downarrow$ | Clean-FID $\downarrow$ | Colorfulness Ratio | Status |
 |---|---|---|---|---|---|---|---|---|---|
-| **Exp A: Grayscale Baseline ($a=0, b=0$)** | — | — | — | — | — | — | — | — | Pending Eval |
-| **Exp B0: V1 Baseline (BN-GAN + BCE)** | — | — | — | — | — | — | — | — | Pending Training |
-| **Exp B: L1 Only** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp A: Grayscale Baseline ($a=0, b=0$)** | 0.07984 | 0.11089 | 10.676 | 24.497 | 0.91490 | 0.2294 | 29.94 | 0.0001 | Evaluated |
+| **Exp B0: V1 Baseline (BN-GAN + BCE)** | 0.06352 | 0.09106 | 8.819 | 24.310 | 0.92039 | 0.1719 | **12.63** | 0.4579 | Evaluated |
+| **Exp B: L1 Only** | **0.05956** | **0.08546** | **8.374** | **24.624** | **0.92682** | **0.1535** | 14.19 | **0.5821** | Evaluated |
 | **Exp C0: L1 + ResNet50 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
 | **Exp C: L1 + VGG19 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
 | **Exp D: Spectral-Normalized GAN** | — | — | — | — | — | — | — | — | Pending Training |
