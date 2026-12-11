@@ -64,6 +64,7 @@ def compute_verified_clean_fid(
             mode="clean",
             device=device or "cpu",
             batch_size=32,
+            num_workers=0,
         )
         return float(score), "verified_cleanfid_mode_clean"
     except Exception as e:
