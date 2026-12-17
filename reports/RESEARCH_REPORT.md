@@ -184,9 +184,9 @@ All experiments run under the unified disjoint COCO `train2017` split (`108,287`
 | Experiment ID | Chrominance MAE $\downarrow$ | Chrominance RMSE $\downarrow$ | CIE $\Delta E_{2000} \downarrow$ | RGB PSNR (dB) $\uparrow$ | RGB SSIM $\uparrow$ | LPIPS $\downarrow$ | Clean-FID $\downarrow$ | Colorfulness Ratio | Status |
 |---|---|---|---|---|---|---|---|---|---|
 | **Exp A: Grayscale Baseline ($a=0, b=0$)** | 0.07984 | 0.11089 | 10.676 | 24.497 | 0.91490 | 0.2294 | 29.94 | 0.0001 | Evaluated |
-| **Exp B0: V1 Baseline (BN-GAN + BCE)** | 0.06352 | 0.09106 | 8.819 | 24.310 | 0.92039 | 0.1719 | **12.63** | 0.4579 | Evaluated |
-| **Exp B: L1 Only** | **0.05956** | **0.08546** | **8.374** | **24.624** | **0.92682** | **0.1535** | 14.19 | **0.5821** | Evaluated |
-| **Exp C0: L1 + ResNet50 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
+| **Exp B0: V1 Baseline (BN-GAN + BCE)** | 0.06352 | 0.09106 | 8.819 | 24.310 | 0.92039 | 0.1719 | 12.63 | 0.4579 | Evaluated |
+| **Exp B: L1 Only** | 0.05956 | 0.08546 | 8.374 | 24.624 | 0.92682 | 0.1535 | 14.19 | **0.5821** | Evaluated |
+| **Exp C0: L1 + ResNet50 Perceptual** | **0.05921** | **0.08457** | **8.324** | **24.749** | **0.92699** | **0.1444** | **9.70** | 0.5597 | Evaluated |
 | **Exp C: L1 + VGG19 Perceptual** | — | — | — | — | — | — | — | — | Pending Training |
 | **Exp D: Spectral-Normalized GAN** | — | — | — | — | — | — | — | — | Pending Training |
 | **Exp E: V2 Full (Attention + L3/L4 + SN-GAN)** | — | — | — | — | — | — | — | — | Pending Training |

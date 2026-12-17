@@ -98,8 +98,8 @@ EXPERIMENT_REGISTRY: dict[str, ExperimentConfig] = {
         lambda_l1=100.0,
         lambda_perceptual=10.0,
         lambda_gan=0.0,
-        status="pending",
-        notes="Isolates the historical ResNet50 perceptual loss without GAN.",
+        status="evaluated",
+        notes="Evaluated on 5,000 test images: Chroma MAE=0.05921, dE2000=8.324, FID=9.70, LPIPS=0.1444.",
     ),
     "exp_C_vgg19_perceptual": ExperimentConfig(
         exp_id="exp_C_vgg19_perceptual",
